@@ -1,7 +1,7 @@
 using System;
 
 // Exceeding requirements:
-// Ignoring of whitespace or empty lines during Listing Activity so accidental blank list items do not actually show up on the returned list
+// Added stretching and shrinking snake animation to BreathingActivity.cs, this give the user a more visually appealing way to conceptualize the breathing cycles
 
 
 class Program

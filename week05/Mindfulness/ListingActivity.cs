@@ -1,9 +1,10 @@
 using System;
-
+using System.Text;
 
 public class ListingActivity : Activity
 {
     private List<string> _prompts;
+    private List<string> _remainingPrompts;
     private Random _random;
 
     public ListingActivity()
@@ -22,12 +23,20 @@ public class ListingActivity : Activity
             "When have you felt the Holy Ghost this month?",
             "Who are some of your personal heroes?"
         };
+        _remainingPrompts = new List<string>(_prompts);
     }
 
-    private string GetRandomPrompt()
+    private string GetNextPrompt()
     {
-        int index = _random.Next(_prompts.Count);
-        return _prompts[index];
+        if (_remainingPrompts.Count == 0)
+        {
+            _remainingPrompts.AddRange(_prompts);
+        }
+
+        int selectedIndex = _random.Next(_remainingPrompts.Count);
+        string chosenPrompt = _remainingPrompts[selectedIndex];
+        _remainingPrompts.RemoveAt(selectedIndex);
+        return chosenPrompt;
     }
 
     public void Run()
@@ -35,24 +44,57 @@ public class ListingActivity : Activity
         DisplayStartingMessage();
 
         Console.WriteLine("List as many responses you can to the following prompt:");
-        Console.WriteLine($" --- {GetRandomPrompt()} ---");
+        Console.WriteLine($" --- {GetNextPrompt()} ---");
         Console.Write("You may begin in: ");
         ShowCountDown(5);
         Console.WriteLine();
 
         List<string> userItems = new List<string>();
-        DateTime endTime = DateTime.Now.AddSeconds(GetDuration());
+        DateTime activityEndTime = DateTime.Now.AddSeconds(GetDuration());
 
-        while (DateTime.Now < endTime)
+        while (DateTime.Now < activityEndTime)
         {
             Console.Write("> ");
-            string entry = Console.ReadLine();
-            if (!string.IsNullOrWhiteSpace(entry))
+            StringBuilder currentLine = new StringBuilder();
+
+            while (DateTime.Now < activityEndTime)
             {
-                userItems.Add(entry.Trim());
+                if (Console.KeyAvailable)
+                {
+                    ConsoleKeyInfo keyInfo = Console.ReadKey(intercept: true);
+
+                    if (keyInfo.Key == ConsoleKey.Enter)
+                    {
+                        Console.WriteLine();
+                        string finishedItem = currentLine.ToString().Trim();
+                        if (!string.IsNullOrWhiteSpace(finishedItem))
+                        {
+                            userItems.Add(finishedItem);
+                        }
+                        break;
+                    }
+                    else if (keyInfo.Key == ConsoleKey.Backspace)
+                    {
+                        if (currentLine.Length > 0)
+                        {
+                            currentLine.Length--;
+                            Console.Write("\b \b");
+                        }
+                    }
+                    else if (!char.IsControl(keyInfo.KeyChar))
+                    {
+                        currentLine.Append(keyInfo.KeyChar);
+                        Console.Write(keyInfo.KeyChar);
+                    }
+                }
+                else
+                {
+                    Thread.Sleep(25);
+                }
             }
         }
 
+        Console.WriteLine();
         Console.WriteLine($"You listed {userItems.Count} items!");
         DisplayEndingMessage();
     }
